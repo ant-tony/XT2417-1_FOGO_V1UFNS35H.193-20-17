@@ -1,0 +1,7 @@
+pid=19730
+getpid=19730
+cpu=0
+spray_n=32768
+spread_ms=300
+SPRAY_LEN=1664
+TRACE_BUF_BYTES=16777216
