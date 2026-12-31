@@ -654,3 +654,54 @@ No commands were run inside WSL. The only WSL mention was an already-denied
   immediately before write(enforce) and report all candidate allocations/count,
   then use strongest candidate; cannot filter tclass without kprobe/read.
   Do not do another flags write until node identification improved.
+
+## 2026-12-30 — recovered phone, bootloader unlocked, improved AVC probe
+
+- User recovered the same fogo. Same build/kernel, SELinux Enforcing.
+- Stock factory archive on PC:
+  `XT2418-1_V1UFNS35H.193-20-17.xml.zip`, 5,139,946,016 bytes, SHA256
+  `9647df5e777e27a4e4ffd4cc19135502a7ae560818dc230091479d1bd23a3`,
+  passes full 7z CRC test, 31 files. Extracted boot.img/bootloader.img match
+  repo copies. Entries are FOGO_G build 193-20-17; archive basename says XT2418-1.
+- User enabled OEM unlocking and obtained Motorola unlock key; bootloader is now
+  unlocked and phone wiped. Verified flash_locked=0, verifiedbootstate=orange,
+  vbmeta device_state=unlocked, sys.oem_unlock_allowed=1. `/data/local/tmp`
+  empty after wipe. Stock recovery is now a realistic fallback for soft bricks.
+- Improved non-patching AVC probe:
+  - trace_avc_ptr also fills g_avc_hit_count / g_avc_hit_ptrs[8].
+  - avc_probe_result extended with hits_first, hits_second, write2_ret/err,
+    node_second, candidates[8].
+  - child command A opens enforce O_WRONLY before arming trace. Arms trace only
+    around first write0. Drains trace. If denied, resets/rearms and repeats the
+    denied write to test cache. Unexpected success would restore enforce1.
+  - No AVC patch in this probe.
+- Built exp-5.4-avcprobe-v2 SHA256
+  `58760f3df7ce4ec5f294a74a1374a03d71dc7720d2869456d2f2d8c0785d3ca3`.
+- Safe probe on settled fresh post-wipe boot: all three cred writes + root-probe
+  + cap-test succeeded/consistent as before. AVC observation:
+  `first_hits=1 candidate=0xffffffbeda5ff828`, second denied write
+  `hits_second=0`, enforce1->1. Exactly one allocation inside write and cache
+  hit on retry. No node bytes modified. Phone stable.
+
+## 2026-12-30 — explicit single-write AVC grant SUCCESS
+
+- Rebooted fresh, waited uptime >=620s. Still bootloader unlocked, Enforcing.
+  Device binary hash verified as avcprobe-v2 above.
+- Run `--avc-grant --spray 4096 --spread 300`:
+  - leak worker=`0xffffffea2bf4bb34`, slide=`0x2a1aa00000`; trace try1
+    bytes49152 pidhits885 reqhits27 sitehits27 cred_matches2 pairs8.
+  - target cred=`0xffffff98cfc52cc0`; W1 euid2000->0; W2 CapEff0xe;
+    W3 CapEff0xe; valid CapPrm0xe/CapEff0xe; setresuid rc0 all UID/fsuid0.
+  - improved write-only observation: first_hits=1 candidate
+    `0xffffff98d339f9d8`; second denied hits0; enforce1->1.
+  - parent ONE direct_uaf_write(node+0x1c = 0xffffff98d339f9f4) returned0.
+  - child G: open1 errno0, write0_ret=1 errno0, enforce_mid=0,
+    restore_attempted1 restore_ret1 errno0, enforce_final=1.
+  - `[+] AVC_GRANT_SUCCESS`, process exit0. Phone stable same boot no reboot.
+    Post-check uptime636s locked0 getenforce=Enforcing shelluid2000 noexp54
+    tracing_on0 buffer7 rss0.
+- Meaning: one exact cached decision's avd.flags bit0 patched; child setenforce0
+  succeeded and global SELinux actually permissive briefly; immediate fresh-fd
+  setenforce1 succeeded before exit. Not persistent root, no module loaded.
+- Logs copied: `avc-probe-v2-run1.txt`, `avc-grant-v2-run1.txt`.
+  Published repository updated with this addendum and new evidence/source.

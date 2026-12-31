@@ -105,19 +105,26 @@ This repository contains firmware/kernel material for the Motorola Moto G 5G
 (`5.4.295-moto-17290-gc9355f04a895`), together with the resulting exploit-port
 research.
 
-The research is **unfinished**. On a rooted-working copy owned by the author,
-the port reached a temporary child process with:
+The research is **unfinished**, but the recovered phone (subsequently wiped and
+reunlocked through Motorola's bootloader-unlock process) let us complete one
+more major stage on 2026-12-30. On that phone, the port reached a temporary
+child process with:
 
 - real/effective/saved/filesystem UID 0 (`uid=euid=suid=fsuid=0`);
 - valid permitted and effective capabilities bits `0xe`
   (`CAP_DAC_OVERRIDE`, `CAP_DAC_READ_SEARCH`, `CAP_FOWNER`);
 - an observed, denied `setenforce` attempt and a canonical `avc_node` candidate;
+- after isolating the single AVC allocation caused by that write, one 8-byte
+  UAF write to `node+0x1c` allowed the child's `setenforce 0` to succeed. The
+  child immediately wrote `1` back, restoring Enforcing before it exited.
 
-but it **did not bypass SELinux or obtain persistent root**. A capability-based
-file read was denied by enforcing SELinux, and two bounded attempts to set
-`AVD_FLAGS_PERMISSIVE` in the observed AVC cache node did not make
-`setenforce 0` succeed. The phone was subsequently lost, so the AVC stage was
-not completed and the device is no longer available for further testing.
+This was a controlled AVC-cache bypass for one cached decision, not a persistent
+SELinux disable. It **did not obtain persistent root**. The earlier enforcing
+capability-based file read was denied with `EACCES`, and the first two bounded
+AVC attempts missed because the candidate had not been isolated precisely
+enough. The successful second-generation probe armed tracing only around the
+write, found exactly one cached allocation, and the single follow-up patch
+succeeded. See the report's 2026-12-30 addendum and the `avc-*-v2` logs.
 
 The full technical report, raw lab notebook, modified source, tools, and
 successful and failed run logs are in [`research/`](research/REPORT.md).

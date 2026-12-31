@@ -54,16 +54,23 @@ $cc = '<ANDROID_SDK>\ndk\26.3.11579264\toolchains\llvm\prebuilt\windows-x86_64\b
 ```
 
 Other build names in the evidence correspond to the same command with a
-different output name. The final binary used for the two AVC grant misses was
+different output name. The binary used for the two initial AVC grant misses was
 `exp-5.4-avcgrant`, SHA-256
 `ae9d50b97b31831f9e9328c3f8583501c34d7543c79d9ec8dc2f85db07d478e4`.
-Compiled binaries are not committed to the publication because they are
-device/build-specific and the phone is no longer available for validation.
+The updated source adds write-only AVC allocation enumeration and is built as
+`exp-5.4-avcprobe-v2`, SHA-256
+`58760f3df7ce4ec5f294a74a1374a03d71dc7720d2869456d2f2d8c0785d3ca3`.
+That updated binary was hash-verified on the recovered unlocked phone and used
+both for the final successful read-only probe and the successful single-write
+AVC grant. Compiled binaries are not committed because they are
+device/build-specific.
 
 ## Status
 
 This source is an experimental research artifact, not a supported rooting
-tool. The successful work stopped at a temporary child with uid/euid/suid/fsuid
-0 and effective/permitted DAC macro bits; SELinux remained Enforcing and the
-AVC-node write was not shown to succeed. See `../REPORT.md` and
-`../LAB-NOTES.md` for the complete evidence and open next steps.
+tool. The successful work reached a temporary child with uid/euid/suid/fsuid 0
+and effective/permitted DAC capability bits, and on the recovered unlocked
+phone the isolated AVC-cache write made `setenforce 0` succeed for that child.
+Enforcing was immediately restored and no persistent root or module was
+installed. See `../REPORT.md` and `../LAB-NOTES.md` for the complete evidence
+and open next steps.

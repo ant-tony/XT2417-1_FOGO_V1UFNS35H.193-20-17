@@ -7,7 +7,9 @@ teed to files during the run; line endings are normalized by the publishing
 step. No run was edited to change pass/fail. Kernel pointers, PIDs, and
 capability values are per-boot runtime data.
 
-The test phone was subsequently lost. There are no later logs.
+The test phone was initially lost after these runs, then recovered, wiped, and
+bootloader-unlocked on 2026-12-30. Two later `-v2` logs record the successful
+continuation on the recovered device.
 
 ## `logs/`
 
@@ -36,6 +38,8 @@ of the binary mode that produced them.
 | `kmem-probe-big-run.txt` | Negative control: increased spray count while only CPU0 allowed (4096 actual CPU0 allocs); freed target not reused; no pad trigger |
 | `kmem-probe-allcpu-run1.txt` | Positive control: restored upstream all-CPU sweep with requested4096/300ms; target input_dev freed and reused by skb payload |
 | `incident-accidental-fullpath-run.txt` | CLI parsing mistake caused legacy multi-shot chain with spray300/0ms; no successful oracle output, watchdog reset. Kept for completeness |
+| `avc-probe-v2-run1.txt` | **Recovered unlocked phone, read-only improved probe:** tracing armed only around write; first denied write allocated exactly one `avc_node`; second identical denial allocated none, confirming cached decision |
+| `avc-grant-v2-run1.txt` | **Recovered unlocked phone, success:** one flags write to the unique cached node made `setenforce 0` return 1 with enforce_mid=0; immediate fresh-fd write of `1` returned 1 with enforce_final=1; exit0, phone stable, independent getenforce=Enforcing |
 
 Some logs include a benign earlier probe retry message such as
 `no evdev node for anchor index 2285` followed by a successful leak. The
